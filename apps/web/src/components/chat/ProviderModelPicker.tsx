@@ -17,7 +17,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
+import { ChevronLeftIcon } from "lucide-react";
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
@@ -60,7 +63,7 @@ function lockBackgroundScroll(popup: HTMLElement | null) {
     return (
       isElementOfAnyWindow(target) &&
       target.closest(
-        "[data-model-picker-content], [data-model-picker-effort], [data-model-picker-option-menu]",
+        "[data-model-picker-content], [data-model-picker-effort], [data-model-picker-option-menu], [data-model-presets-scroll]",
       )
     );
   };
@@ -97,6 +100,10 @@ function lockBackgroundScroll(popup: HTMLElement | null) {
 
 /** What a docked effort column needs from its picker: the model it serves. */
 export const DockedPickerContext = createContext<{ modelLabel: string }>({ modelLabel: "" });
+
+export const PickerOverviewContext = createContext<{ showAdvanced: () => void }>({
+  showAdvanced: () => {},
+});
 
 export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   environmentId: EnvironmentId | null;
@@ -140,6 +147,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    */
   effortColumn?: ReactNode;
   footer?: ReactNode;
+  overview?: ReactNode;
 }) {
   const composerFloatingLayerProps = useComposerMenuProps();
   const [uncontrolledIsMenuOpen, setUncontrolledIsMenuOpen] = useState(false);
@@ -168,6 +176,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
   const size = props.size ?? "sm";
   const docked = props.effortColumn !== undefined;
+  const [advancedShown, setAdvancedShown] = useState(false);
+  const overviewShown = props.overview !== undefined && !advancedShown;
 
   const activeEntry =
     props.instanceEntries.find((entry) => entry.instanceId === props.activeInstanceId) ?? null;
@@ -229,6 +239,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     return row != null;
   };
   const openTarget = (target: "effort" | "permissions") => {
+    if (overviewShown) flushSync(() => setAdvancedShown(true));
     if (target === "effort") {
       focusEffort("any");
       return;
@@ -377,6 +388,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         setIsMenuOpen(open);
       }}
       onOpenChangeComplete={(open) => {
+        if (!open) setAdvancedShown(false);
         const target = takeOpenTarget(triggerRef.current);
         if (open && docked && target) openTarget(target);
       }}
@@ -494,7 +506,15 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             unlock?.();
           };
         }}
-        initialFocus={isCoarsePointer ? popupRef : searchInputRef}
+        initialFocus={
+          isCoarsePointer
+            ? popupRef
+            : overviewShown
+              ? () =>
+                  popupRef.current?.querySelector<HTMLElement>("[data-picker-overview-focus]") ??
+                  popupRef.current
+              : searchInputRef
+        }
         align={props.popupAlign ?? "start"}
         // Docked, the popup opens above the composer and slides over it when that space is short,
         // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
@@ -505,7 +525,18 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         padding="none"
         touchBackdrop
       >
-        {props.effortColumn ? (
+        {overviewShown ? (
+          <PickerOverviewContext
+            value={{
+              showAdvanced: () => {
+                flushSync(() => setAdvancedShown(true));
+                if (!isCoarsePointer) searchInputRef.current?.focus();
+              },
+            }}
+          >
+            {props.overview}
+          </PickerOverviewContext>
+        ) : props.effortColumn ? (
           <DockedPickerContext value={{ modelLabel: triggerTitle }}>
             <div className="flex max-h-(--available-height) flex-col">
               {/* One fixed height, so a model with more options never resizes the popup. Short
@@ -527,6 +558,23 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
                 </div>
               </div>
               {props.footer}
+              {props.overview !== undefined ? (
+                <div className="border-t border-border/70 px-2 py-1">
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => {
+                      flushSync(() => setAdvancedShown(false));
+                      popupRef.current
+                        ?.querySelector<HTMLElement>("[data-picker-overview-focus]")
+                        ?.focus();
+                    }}
+                  >
+                    <ChevronLeftIcon aria-hidden="true" />
+                    <T context="returns from the full model picker to the preset slider">Presets</T>
+                  </Button>
+                </div>
+              ) : null}
             </div>
           </DockedPickerContext>
         ) : (

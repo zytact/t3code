@@ -282,7 +282,7 @@ const KEYBINDING_GROUPS = [
     ],
   },
   { id: "threads", title: msg("Threads"), prefixes: ["thread", "chat", "pullRequest"] },
-  { id: "composer", title: msg("Composer"), prefixes: ["composer", "modelPicker"] },
+  { id: "composer", title: msg("Composer"), prefixes: ["composer", "modelPicker", "modelPreset"] },
   { id: "terminal", title: msg("Terminal"), prefixes: ["terminal"] },
   { id: "preview", title: msg("Preview & diff"), prefixes: ["preview", "diff"] },
   {
@@ -617,6 +617,8 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "modelPicker.toggle": msg("Model Picker: Toggle"),
   "modelPicker.previousProvider": msg("Model Picker: Previous Provider"),
   "modelPicker.nextProvider": msg("Model Picker: Next Provider"),
+  "modelPreset.next": msg("Model Preset: Next"),
+  "modelPreset.previous": msg("Model Preset: Previous"),
   "thread.stop": msg("Thread: Stop"),
   "thread.previous": msg("Thread: Previous"),
   "thread.next": msg("Thread: Next"),

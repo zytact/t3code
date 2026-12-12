@@ -374,6 +374,8 @@ import {
   useProviderRuntimeModeLimits,
 } from "../../state/runtimeModeLimits";
 import { useComposerProviderModel } from "./useComposerProviderModel";
+import type { ProviderModelSelectOptions } from "./useComposerSelection";
+import { cycleModelPreset } from "./modelPresets/applyModelPreset";
 import { useComposerImageGroups } from "./useComposerImageGroups";
 import { type QueuedMessageStashMove, useComposerStash } from "./useComposerStash";
 import { useComposerContextImport } from "./useComposerContextImport";
@@ -448,6 +450,7 @@ export interface ChatComposerHandle {
   replyToResponse: (response: ResponseContextRecord) => boolean;
   openModelPicker: () => void;
   stepReasoningEffort: (direction: 1 | -1) => void;
+  cycleModelPreset: (direction: 1 | -1) => void;
   toggleModelPicker: () => void;
   openControl: (command: KeybindingCommand) => void;
   isModelPickerOpen: () => boolean;
@@ -634,7 +637,7 @@ export interface ChatComposerProps {
   onProviderModelSelect: (
     instanceId: ProviderInstanceId,
     model: string,
-    options?: { focusComposer?: boolean },
+    options?: ProviderModelSelectOptions,
   ) => void;
   onOpenProviderSetup: (instanceId: ProviderInstanceId) => void;
   getModelDisabledReason: (instanceId: ProviderInstanceId, model: string) => string | null;
@@ -4524,6 +4527,26 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           });
         }
       },
+      cycleModelPreset: (direction) => {
+        if (
+          noProviderAvailable ||
+          isSendBusy ||
+          pendingUserInputs.length > 0 ||
+          isEditingQueuedMessage
+        ) {
+          return;
+        }
+        cycleModelPreset(
+          {
+            catalog: { instanceEntries: providerInstanceEntries, modelOptionsByInstance },
+            selection: selectedModelSelection,
+            onProviderModelSelect,
+            onMultipleModelSelectionsChange: handleMultipleModelSelectionsChangeStable,
+            getModelDisabledReason,
+          },
+          direction,
+        );
+      },
       toggleModelPicker: () => {
         if (isComposerModelPickerOpen) {
           setIsComposerModelPickerOpen(false);
@@ -4752,6 +4775,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       compactThreadContextStable,
       isComposerCollapsedMobile,
       routeComposerPasteStable,
+      isSendBusy,
+      providerInstanceEntries,
+      modelOptionsByInstance,
+      onProviderModelSelect,
+      handleMultipleModelSelectionsChangeStable,
+      getModelDisabledReason,
     ],
   );
 

@@ -31,6 +31,8 @@ import {
 } from "./ComposerModelEffort";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
+import { useHasModelPresets } from "./modelPresets/modelPresets";
+import { ModelPresetsPanel } from "./modelPresets/ModelPresetsPanel";
 
 /**
  * The composer footer controls: the model picker (which also holds effort, speed and
@@ -167,6 +169,8 @@ export function ComposerControlsBar(props: {
     onPromptEdit,
   });
   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
+  const presetCatalog = { instanceEntries: providerInstanceEntries, modelOptionsByInstance };
+  const hasModelPresets = useHasModelPresets(presetCatalog);
   const restingBlockDefs = showModeBlock
     ? [
         {
@@ -235,6 +239,23 @@ export function ComposerControlsBar(props: {
           onRuntimeModeChange={handleRuntimeModeChange}
         />
       }
+      {...(hasModelPresets
+        ? {
+            overview: (
+              <ModelPresetsPanel
+                target={{
+                  catalog: presetCatalog,
+                  selection: selectedModelSelection,
+                  onProviderModelSelect,
+                  onMultipleModelSelectionsChange,
+                  getModelDisabledReason,
+                }}
+                traits={traitsInput}
+                keybindings={keybindings}
+              />
+            ),
+          }
+        : {})}
       terminalOpen={terminalOpen}
       open={modelPickerOpen}
       instanceIndicatorBackground={
