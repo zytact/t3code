@@ -1,3 +1,5 @@
+Load the `t3-mods` skill before any work in this repo: it is Arnab's fork, and the `mods` branch carries web-only mods.
+
 # T3 Code
 
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx, GitHub Copilot) and serves web, desktop, and mobile clients.
