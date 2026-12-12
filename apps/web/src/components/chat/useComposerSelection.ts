@@ -1,5 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ProviderOptionSelection } from "@t3tools/contracts/model";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { RuntimeMode } from "@t3tools/contracts/providerPolicy";
@@ -33,6 +34,11 @@ import {
   deriveLockedProvider,
   makeModelDisabledReason,
 } from "../ChatView.logic";
+export interface ProviderModelSelectOptions {
+  readonly focusComposer?: boolean;
+  readonly optionOverrides?: ReadonlyArray<ProviderOptionSelection>;
+}
+
 interface ComposerSelectionInput {
   readonly environmentId: EnvironmentId;
   readonly composerDraftTarget: ComposerThreadTarget;
@@ -136,7 +142,7 @@ export function useComposerSelection(input: ComposerSelectionInput) {
   const onProviderModelSelect = (
     instanceId: ProviderInstanceId,
     model: string,
-    options?: { focusComposer?: boolean },
+    options?: ProviderModelSelectOptions,
   ) => {
     if (!activeThread) return;
     cancelHeldComposerSend(composerTargetKey(composerDraftTarget));
@@ -192,12 +198,12 @@ export function useComposerSelection(input: ComposerSelectionInput) {
       activeThread.modelSelection.instanceId;
     const shownSelection =
       draft?.modelSelectionByProvider[shownInstanceId] ?? activeThread.modelSelection;
-    if (
-      !resolvedModel ||
-      (instanceId === shownInstanceId &&
-        shownSelection.instanceId === instanceId &&
-        shownSelection.model === resolvedModel)
-    ) {
+    const isShownModel =
+      instanceId === shownInstanceId &&
+      shownSelection.instanceId === instanceId &&
+      shownSelection.model === resolvedModel;
+    const overrides = options?.optionOverrides;
+    if (!resolvedModel || (isShownModel && overrides === undefined)) {
       // Re-picking the shown model keeps its options and saves it again if that save failed.
       if (resolvedModel && !isLocalDraftThread) applyThreadModelPick(composerDraftTarget);
       if (options?.focusComposer !== false) scheduleComposerFocus();
@@ -206,8 +212,9 @@ export function useComposerSelection(input: ComposerSelectionInput) {
     const rememberedOptions = rememberedModelOptions(instanceId, resolvedModel);
     const threadSelection = activeThread.modelSelection;
     // This pick replaces the stored options, so the thread's own model carries them over.
-    const pickOptions =
-      rememberedOptions !== undefined && rememberedOptions.length > 0
+    const carriedOptions = isShownModel
+      ? shownSelection.options
+      : rememberedOptions !== undefined && rememberedOptions.length > 0
         ? rememberedOptions
         : threadSelection.instanceId === instanceId &&
             entry !== undefined &&
@@ -218,6 +225,14 @@ export function useComposerSelection(input: ComposerSelectionInput) {
             )
           ? threadSelection.options
           : undefined;
+    const pickOptions = overrides
+      ? [
+          ...(carriedOptions ?? []).filter(
+            (option) => !overrides.some((override) => override.id === option.id),
+          ),
+          ...overrides,
+        ]
+      : carriedOptions;
     const nextModelSelection = normalizeSelectionOptions(
       createModelSelection(instanceId, resolvedModel, pickOptions),
       entry?.driver,

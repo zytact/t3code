@@ -4,13 +4,13 @@ One entry per mod on `mods`. Rebases and reviews check each entry survives: its 
 
 ## model-presets
 
-Preset slider in the composer's model picker. A preset is `{ instanceId, model, effort, fast }`. Clicking a dot applies all of it through the picker's own selection path. The header shows the selected model, its effort and a Fast switch. Edit presets panel: reorder by drag, add the current selection, change model or effort, delete (the last row stays), Undo, Reset. Advanced opens the stock picker.
+Preset slider in the composer's model picker. A preset is `{ instanceId, model, effort, fast }`. Clicking a dot applies all of it through the picker's own selection path. The header shows the selected model, its effort and a Fast switch. Edit presets panel: reorder by drag, add the current selection, change model, effort or Fast per row, delete (the last row stays), Undo, Reset. Presets the thread can't switch to (another provider on a started thread, or a model that is hidden, removed or unavailable) show disabled and are skipped when cycling. Advanced opens the stock picker, and its Presets button returns. In the presets view, arrows move between dots, the `modelPicker.jump.N` chords (`mod+1…9` on desktop) apply preset N, and typing opens Advanced search.
 
 - New files: `apps/web/src/components/chat/modelPresets/`
 - Hooks into upstream files:
-  - `ProviderModelPicker.tsx`: optional `overview` prop, `PickerOverviewContext`, Advanced state, scroll-lock selector
+  - `ProviderModelPicker.tsx`: optional `overview` prop, `PickerOverviewContext`, Advanced state and Presets back button, initial focus, scroll-lock selector
   - `ComposerControlsBar.tsx`: passes `ModelPresetsPanel` as `overview` when presets exist
-  - `useComposerSelection.ts`: `ProviderModelSelectOptions.modelOptions` replaces the pick's options, also on a same-model pick
+  - `useComposerSelection.ts`: `ProviderModelSelectOptions.optionOverrides` merge over the pick's carried options, also on a same-model pick
   - `ChatComposer.tsx`, `ComposerFooterControls.tsx`: `ProviderModelSelectOptions` type, `cycleModelPreset` handle method
   - `composerShortcuts.ts`: routes the two commands
   - `KeybindingsSettings.logic.ts`: command labels and group
