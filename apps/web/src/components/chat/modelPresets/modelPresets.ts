@@ -11,6 +11,7 @@ import {
   TrimmedNonEmptyString,
 } from "@t3tools/contracts";
 import {
+  createModelSelection,
   formatModelSlugName,
   getProviderOptionCurrentValue,
   getProviderOptionDescriptors,
@@ -108,41 +109,31 @@ export function supportsFastMode(descriptors: ReadonlyArray<ProviderOptionDescri
   );
 }
 
+interface ReportedContext {
+  readonly selection: Pick<ModelSelection, "instanceId" | "model">;
+  readonly reportedSelection: ModelSelection | null | undefined;
+}
+
 export function readPresetTraits(
   descriptors: ReadonlyArray<ProviderOptionDescriptor>,
   options: ReadonlyArray<ProviderOptionSelection> | null | undefined,
+  reported?: ReportedContext,
 ): ModelPresetTraits {
   const caps = { optionDescriptors: descriptors };
-  const resolved = getProviderOptionDescriptors({
-    caps,
-    selections: withImplicitFastModeDefault(caps, options),
-  });
+  const selections = withImplicitFastModeDefault(caps, options);
+  const resolved = getProviderOptionDescriptors({ caps, selections });
+  const stated = reported
+    ? createModelSelection(reported.selection.instanceId, reported.selection.model, selections)
+    : undefined;
+  const currentValue = (descriptor: ProviderOptionDescriptor | null | undefined) =>
+    getProviderOptionCurrentValue(descriptor, stated, reported?.reportedSelection);
   const fast = resolved.some((descriptor) => {
-    if (isFastModeToggle(descriptor)) return descriptor.currentValue === true;
+    if (isFastModeToggle(descriptor)) return currentValue(descriptor) === true;
     const tier = fastServiceTier(descriptor);
-    return tier !== null && tier.isFast(getProviderOptionCurrentValue(descriptor));
+    return tier !== null && tier.isFast(currentValue(descriptor));
   });
-  return { effort: defaultReasoningLevel(resolved), fast };
-}
-
-function statedOptions(
-  selection: ModelSelection,
-  reportedSelection: ModelSelection | null | undefined,
-): ReadonlyArray<ProviderOptionSelection> | undefined {
-  if (
-    !reportedSelection?.options ||
-    reportedSelection.instanceId !== selection.instanceId ||
-    reportedSelection.model !== selection.model
-  ) {
-    return selection.options;
-  }
-  const explicit = selection.options ?? [];
-  return [
-    ...explicit,
-    ...reportedSelection.options.filter(
-      (reported) => !explicit.some((option) => option.id === reported.id),
-    ),
-  ];
+  const effort = currentValue(reasoningSelect(resolved));
+  return { effort: typeof effort === "string" ? effort : null, fast };
 }
 
 export function readSelectionPresetState(
@@ -154,7 +145,7 @@ export function readSelectionPresetState(
   return {
     instanceId: selection.instanceId,
     model: selection.model,
-    ...readPresetTraits(descriptors, statedOptions(selection, reportedSelection)),
+    ...readPresetTraits(descriptors, selection.options, { selection, reportedSelection }),
   };
 }
 

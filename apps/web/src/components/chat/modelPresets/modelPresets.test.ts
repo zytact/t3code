@@ -251,27 +251,42 @@ describe("preset cycling", () => {
   });
 
   it("reads what the session reports for options the selection leaves unset", () => {
+    const tierCatalog = catalog([
+      {
+        instanceId: "codex",
+        models: [{ slug: "gpt-a", descriptors: [effort(["low", "high"], "low"), serviceTier] }],
+      },
+    ]);
     const selection = { instanceId: codex, model: "gpt-a" };
     const reported = {
-      instanceId: codex,
-      model: "gpt-a",
+      ...selection,
       options: [
         { id: "reasoningEffort", value: "high" },
-        { id: "fastMode", value: true },
+        { id: "serviceTier", value: "priority" },
       ],
     };
-    expect(readSelectionPresetState(presetCatalog, selection, reported)).toEqual(
+    expect(readSelectionPresetState(tierCatalog, selection, reported)).toEqual(
       state("gpt-a", "high", true),
     );
     expect(
       readSelectionPresetState(
-        presetCatalog,
+        tierCatalog,
         { ...selection, options: [{ id: "reasoningEffort", value: "low" }] },
         reported,
       ),
     ).toEqual(state("gpt-a", "low", true));
     expect(
-      readSelectionPresetState(presetCatalog, selection, { ...reported, model: "gpt-b" }),
+      readSelectionPresetState(tierCatalog, selection, { ...reported, model: "gpt-b" }),
+    ).toEqual(state("gpt-a", "low"));
+  });
+
+  it("keeps the implicit fast-mode default over a reported toggle, like the composer", () => {
+    expect(
+      readSelectionPresetState(
+        presetCatalog,
+        { instanceId: codex, model: "gpt-a" },
+        { instanceId: codex, model: "gpt-a", options: [{ id: "fastMode", value: true }] },
+      ),
     ).toEqual(state("gpt-a", "low"));
   });
 });
