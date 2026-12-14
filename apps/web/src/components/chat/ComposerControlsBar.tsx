@@ -246,6 +246,7 @@ export function ComposerControlsBar(props: {
                 target={{
                   catalog: presetCatalog,
                   selection: selectedModelSelection,
+                  reportedSelection: reportedModelSelection,
                   onProviderModelSelect,
                   onMultipleModelSelectionsChange,
                   getModelDisabledReason,

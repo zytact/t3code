@@ -14,6 +14,7 @@ import {
   type ModelPresetCatalog,
   presetToModelOptions,
   readPresetTraits,
+  readSelectionPresetState,
 } from "./modelPresets";
 
 const effort = (levels: ReadonlyArray<string>, defaultLevel: string): ProviderOptionDescriptor => ({
@@ -247,5 +248,30 @@ describe("preset cycling", () => {
       duplicated[2],
     );
     expect(findCyclePreset(presetCatalog, [], state("gpt-a", "low"), 1)).toBeUndefined();
+  });
+
+  it("reads what the session reports for options the selection leaves unset", () => {
+    const selection = { instanceId: codex, model: "gpt-a" };
+    const reported = {
+      instanceId: codex,
+      model: "gpt-a",
+      options: [
+        { id: "reasoningEffort", value: "high" },
+        { id: "fastMode", value: true },
+      ],
+    };
+    expect(readSelectionPresetState(presetCatalog, selection, reported)).toEqual(
+      state("gpt-a", "high", true),
+    );
+    expect(
+      readSelectionPresetState(
+        presetCatalog,
+        { ...selection, options: [{ id: "reasoningEffort", value: "low" }] },
+        reported,
+      ),
+    ).toEqual(state("gpt-a", "low", true));
+    expect(
+      readSelectionPresetState(presetCatalog, selection, { ...reported, model: "gpt-b" }),
+    ).toEqual(state("gpt-a", "low"));
   });
 });

@@ -125,15 +125,36 @@ export function readPresetTraits(
   return { effort: defaultReasoningLevel(resolved), fast };
 }
 
+function statedOptions(
+  selection: ModelSelection,
+  reportedSelection: ModelSelection | null | undefined,
+): ReadonlyArray<ProviderOptionSelection> | undefined {
+  if (
+    !reportedSelection?.options ||
+    reportedSelection.instanceId !== selection.instanceId ||
+    reportedSelection.model !== selection.model
+  ) {
+    return selection.options;
+  }
+  const explicit = selection.options ?? [];
+  return [
+    ...explicit,
+    ...reportedSelection.options.filter(
+      (reported) => !explicit.some((option) => option.id === reported.id),
+    ),
+  ];
+}
+
 export function readSelectionPresetState(
   catalog: ModelPresetCatalog,
   selection: ModelSelection,
+  reportedSelection?: ModelSelection | null,
 ): ModelPresetSelection {
   const descriptors = modelPresetDescriptors(catalog, selection.instanceId, selection.model);
   return {
     instanceId: selection.instanceId,
     model: selection.model,
-    ...readPresetTraits(descriptors, selection.options),
+    ...readPresetTraits(descriptors, statedOptions(selection, reportedSelection)),
   };
 }
 

@@ -41,7 +41,11 @@ export function ModelPresetsPanel(props: {
   const [editing, setEditing] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const store = useModelPresets(props.target.catalog);
-  const current = readSelectionPresetState(props.target.catalog, props.target.selection);
+  const current = readSelectionPresetState(
+    props.target.catalog,
+    props.target.selection,
+    props.target.reportedSelection,
+  );
   const switchView = (nextEditing: boolean, focusSelector: string) => {
     flushSync(() => setEditing(nextEditing));
     rootRef.current?.querySelector<HTMLElement>(focusSelector)?.focus();

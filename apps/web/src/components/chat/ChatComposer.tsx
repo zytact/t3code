@@ -4540,6 +4540,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           {
             catalog: { instanceEntries: providerInstanceEntries, modelOptionsByInstance },
             selection: selectedModelSelection,
+            reportedSelection: reportedModelSelection,
             onProviderModelSelect,
             onMultipleModelSelectionsChange: handleMultipleModelSelectionsChangeStable,
             getModelDisabledReason,
