@@ -18,6 +18,7 @@ import {
 export interface ModelPresetTarget {
   readonly catalog: ModelPresetCatalog;
   readonly selection: ModelSelection;
+  readonly reportedSelection: ModelSelection | null | undefined;
   readonly onProviderModelSelect: (
     instanceId: ProviderInstanceId,
     model: string,
@@ -62,7 +63,7 @@ export function cycleModelPreset(target: ModelPresetTarget, direction: 1 | -1) {
     readModelPresets(target.catalog).filter(
       (preset) => presetDisabledReason(target, preset) === null,
     ),
-    readSelectionPresetState(target.catalog, target.selection),
+    readSelectionPresetState(target.catalog, target.selection, target.reportedSelection),
     direction,
   );
   if (preset) applyModelPreset(target, preset);
