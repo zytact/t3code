@@ -1,6 +1,6 @@
 import type { ModelSelection, ProviderInstanceId } from "@t3tools/contracts";
 import { msg } from "gt-react";
-import { m } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 import { announce } from "~/lib/announce";
 import type { ProviderModelSelectOptions } from "../useComposerSelection";
 import {
@@ -19,6 +19,7 @@ export interface ModelPresetTarget {
   readonly catalog: ModelPresetCatalog;
   readonly selection: ModelSelection;
   readonly reportedSelection: ModelSelection | null | undefined;
+  readonly m: MessageResolver;
   readonly onProviderModelSelect: (
     instanceId: ProviderInstanceId,
     model: string,
@@ -36,7 +37,7 @@ export function presetDisabledReason(target: ModelPresetTarget, preset: ModelPre
     .get(preset.instanceId)
     ?.find((candidate) => candidate.slug === preset.model);
   if (!entry?.enabled || !entry.isAvailable || !option || option.isUnavailable) {
-    return m(msg`This model is not available`);
+    return target.m(msg`This model is not available`);
   }
   return target.getModelDisabledReason(preset.instanceId, preset.model);
 }
@@ -49,7 +50,7 @@ export function applyModelPreset(target: ModelPresetTarget, preset: ModelPreset)
   ]
     .filter(Boolean)
     .join(" ");
-  announce(m(msg`Model: ${{ name }}`), "model-picker");
+  announce(target.m(msg`Model: ${{ name }}`), "model-picker");
   target.onMultipleModelSelectionsChange(null);
   target.onProviderModelSelect(preset.instanceId, preset.model, {
     focusComposer: false,
