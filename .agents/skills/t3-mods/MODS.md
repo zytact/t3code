@@ -17,5 +17,5 @@ Preset slider in the composer's model picker. A preset is `{ instanceId, model, 
   - `packages/contracts/src/keybindings.ts`: the two commands
   - `packages/shared/src/keybindings.ts`: default chords
 - Storage: `localStorage` key `t3code:model-presets:v1`. Absent means defaults derived from the first available provider's models.
-- Commands: `modelPreset.next` (`mod+shift+.`), `modelPreset.previous` (`mod+shift+,`), both `!terminalFocus`. They work with the picker closed.
+- Commands: `modelPreset.next` (`mod+alt+.`), `modelPreset.previous` (`mod+alt+,`), both `!terminalFocus`. They work with the picker closed.
 - Not done: translation catalogs. New strings render in English, and `vp run i18n:generate` would rewrite thousands of unrelated stale keys.
