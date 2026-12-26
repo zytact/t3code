@@ -1,4 +1,4 @@
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { T, useGT } from "gt-react";
 import { ChevronRightIcon, SlidersHorizontalIcon, ZapIcon } from "lucide-react";
 import { use, useRef, useState } from "react";
